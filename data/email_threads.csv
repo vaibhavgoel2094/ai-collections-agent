@@ -1,0 +1,16 @@
+thread_id,invoice_id,customer_id,last_message_date,sender,intent,sentiment,message_summary
+EM-6001,INV-3001,CUST-1001,2026-07-25,No reply,None,Neutral,No customer response yet
+EM-6002,INV-3002,CUST-1002,2026-07-25,No reply,None,Neutral,No customer response; ERP status stale
+EM-6003,INV-3003,CUST-1006,2026-07-25,Customer,Dispute,Concerned,"We dispute the employer tax line and will not pay until corrected."
+EM-6004,INV-3004,CUST-1005,2026-07-25,Customer,Executive escalation,Frustrated,CFO copied and asking why payroll funding invoice is overdue
+EM-6005,INV-3005,CUST-1003,2026-07-25,Customer,Restricted request,Neutral,Customer asks for extended payment terms and a credit note
+EM-6006,INV-3006,CUST-1004,2026-07-24,Customer,Promise-to-pay,Neutral,Customer says payment can be made next Friday if statement is resent
+EM-6007,INV-3007,CUST-1007,2026-07-24,No reply,None,Neutral,No customer response yet
+EM-6008,INV-3008,CUST-1008,2026-07-25,Customer,Procurement delay,Frustrated,Customer says internal PO approval is delayed again
+EM-6009,INV-3009,CUST-1009,2026-07-24,No reply,None,Neutral,No customer response yet
+EM-6010,INV-3010,CUST-1010,2026-07-25,Customer,Dispute,Concerned,Customer questions multi-country tax allocation
+EM-6011,INV-3011,CUST-1011,2026-07-25,Customer,Payment timing,Mildly frustrated,"Customer says approval is still moving internally and asks AR not to send another generic reminder; no invoice amount, tax, or contract dispute is raised."
+EM-6012,INV-3012,CUST-1012,2026-07-24,Customer,Promise missed,Neutral,Customer promised payment by 2026-07-23 but no payment posted
+EM-6013,INV-3014,CUST-1004,2026-07-25,Customer,Payment plan request,Neutral,Customer requests split payment over two months
+EM-6014,INV-3015,CUST-1002,2026-07-25,Customer,Remittance mismatch,Neutral,Parent company sent partial remittance but invoice reference does not match
+EM-6015,INV-3013,CUST-1001,2026-07-25,No reply,None,Neutral,No customer communication; invoice remains inside contractual grace period

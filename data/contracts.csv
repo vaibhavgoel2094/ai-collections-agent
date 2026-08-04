@@ -1,0 +1,13 @@
+contract_id,customer_id,payment_terms,grace_period_days,credit_limit_gbp,collection_policy,auto_reminder_allowed,strategic_comm_approval_required,customer_specific_restrictions
+CON-2001,CUST-1001,Net 30,3,50000,Standard Mid-Market Policy,Yes,No,None
+CON-2002,CUST-1002,Net 30,3,75000,Standard Mid-Market Policy,Yes,No,None
+CON-2003,CUST-1003,Net 45,5,250000,Enterprise Strategic Policy,No,Yes,Executive sponsor must approve escalations
+CON-2004,CUST-1004,Net 30,3,60000,Standard Mid-Market Policy,Yes,No,None
+CON-2005,CUST-1005,Net 45,5,300000,Enterprise Strategic Policy,No,Yes,CFO communications require AE approval
+CON-2006,CUST-1006,Net 30,3,50000,Regulated Customer Policy,Yes,No,Healthcare tax disputes require Finance review
+CON-2007,CUST-1007,Net 15,2,15000,SMB Routine Policy,Yes,No,None
+CON-2008,CUST-1008,Net 45,5,400000,Enterprise Strategic Policy,No,Yes,Collections pause requires Finance Director approval
+CON-2009,CUST-1009,Net 30,3,45000,Standard Mid-Market Policy,Yes,No,None
+CON-2010,CUST-1010,Net 45,5,350000,Enterprise Strategic Policy,No,Yes,Disputes routed to Legal and CSM
+CON-2011,CUST-1011,Net 30,3,50000,Standard Mid-Market Policy,Yes,No,None
+CON-2012,CUST-1012,Net 30,3,80000,Standard Mid-Market Policy,Yes,No,None

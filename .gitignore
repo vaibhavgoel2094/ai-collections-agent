@@ -1,0 +1,8 @@
+.local-review-state.json
+.DS_Store
+*.swp
+*.log
+node_modules/
+outputs/
+work/
+deploy-companion/

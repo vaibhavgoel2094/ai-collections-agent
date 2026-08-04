@@ -1,0 +1,10 @@
+{
+  "name": "ai-collections-analyst-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local prototype server for the AI Collections Analyst capstone.",
+  "scripts": {
+    "start": "node server.js",
+    "verify": "node work/build_prompt02_skeleton.mjs && node work/verify_prompt02.mjs"
+  }
+}

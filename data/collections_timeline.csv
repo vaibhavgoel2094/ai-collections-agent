@@ -1,0 +1,16 @@
+event_id,invoice_id,event_time,actor,event_type,outcome,next_follow_up
+TL-7001,INV-3001,2026-07-26T09:00:00Z,System,Queued,First reminder due,2026-07-31
+TL-7002,INV-3002,2026-07-26T09:05:00Z,System,Queued,Missing payroll and stale ERP status,
+TL-7003,INV-3003,2026-07-25T16:20:00Z,Customer,Dispute received,Employer tax dispute,
+TL-7004,INV-3004,2026-07-25T17:10:00Z,Customer,Executive reply,CFO copied,
+TL-7005,INV-3005,2026-07-25T18:00:00Z,Customer,Restricted request,Term extension and credit note requested,
+TL-7006,INV-3006,2026-07-24T11:30:00Z,AR Specialist,First reminder sent,Awaiting response,2026-07-29
+TL-7007,INV-3007,2026-07-26T09:10:00Z,System,Queued,First reminder due,2026-07-31
+TL-7008,INV-3008,2026-07-24T15:00:00Z,AR Specialist,Escalated,Finance review pending,
+TL-7009,INV-3009,2026-07-26T09:12:00Z,System,Queued,First reminder due,2026-07-31
+TL-7010,INV-3010,2026-07-25T10:10:00Z,Customer,Dispute received,Tax allocation question,
+TL-7011,INV-3011,2026-07-26T09:15:00Z,System,Queued,Relationship-sensitive review,2026-07-27
+TL-7012,INV-3012,2026-07-24T09:00:00Z,System,Promise missed,Payment not posted,2026-07-26
+TL-7013,INV-3014,2026-07-25T12:00:00Z,Customer,Payment plan requested,Approval required,
+TL-7014,INV-3015,2026-07-25T14:00:00Z,Customer,Partial remittance received,Reconciliation mismatch,
+TL-7015,INV-3013,2026-07-26T09:20:00Z,System,Grace period check,No collections action permitted,2026-07-28

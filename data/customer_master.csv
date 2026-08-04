@@ -1,0 +1,13 @@
+customer_id,customer_name,customer_tier,strategic_status,relationship_owner,csm_owner,countries,industry,payment_behaviour
+CUST-1001,HelioWorks Ltd,Mid-market,Standard,Shared AR Queue,Maya Chen,"UK; Ireland",Clean Energy,Usually pays after first reminder
+CUST-1002,Northbridge Systems,Mid-market,Standard,Shared AR Queue,Owen Patel,"US; Canada",SaaS,Occasionally late
+CUST-1003,AtlasNova Group,Enterprise,Strategic,Enterprise AE,Sofia Ramirez,"UK; Germany; France",Fintech,Usually on time
+CUST-1004,BluePeak Retail,Mid-market,Standard,Shared AR Queue,Ethan Brooks,"UK; Netherlands",Retail,Usually pays after second reminder
+CUST-1005,QuantumEdge AI,Enterprise,Executive-managed,Enterprise AE,Aisha Khan,"US; UK; Singapore",AI Software,Requires CSM coordination
+CUST-1006,Meridian BioHealth,Mid-market,Standard,Shared AR Queue,Leo Martin,"UK; Spain",Healthcare,Usually on time
+CUST-1007,StrataCloud Ops,SMB,Standard,No dedicated CSM,None,"UK",Cloud Services,Usually pays late
+CUST-1008,Aurum Manufacturing,Enterprise,Strategic,Finance Director,Nina Dubois,"Germany; Poland; UK",Manufacturing,Chronic late payer
+CUST-1009,CedarWorks Studio,Mid-market,Standard,Shared AR Queue,Priya Shah,"UK; India",Design Services,Usually pays after first reminder
+CUST-1010,Vertex Mobility,Enterprise,Strategic,Enterprise AE,Marcus Lee,"US; Mexico; Brazil",Mobility,Dispute-prone
+CUST-1011,LumenField Analytics,Mid-market,Near-strategic watchlist,Named Account Manager,Hannah Green,"UK; Portugal",Analytics,Usually on time
+CUST-1012,OrbitalPay Services,Mid-market,Standard,Shared AR Queue,Samir Mehta,"UAE; UK",Payments,Occasionally late

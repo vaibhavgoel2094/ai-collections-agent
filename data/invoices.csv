@@ -1,0 +1,16 @@
+invoice_id,customer_id,contract_id,invoice_amount_gbp,currency,due_date,days_overdue,service_period,collection_stage,invoice_status,case_type
+INV-3001,CUST-1001,CON-2001,6200,GBP,2026-07-20,6,2026-06,First reminder due,Overdue,Happy path routine reminder
+INV-3002,CUST-1002,CON-2002,12000,GBP,2026-07-16,10,2026-06,Context check,Overdue,Missing context
+INV-3003,CUST-1006,CON-2006,18400,GBP,2026-07-18,8,2026-06,Customer replied,Overdue,Customer dispute
+INV-3004,CUST-1005,CON-2005,95000,GBP,2026-07-18,8,2026-06,Executive review,Overdue,Strategic high-risk customer
+INV-3005,CUST-1003,CON-2003,180000,GBP,2026-07-11,15,2026-06,Customer request,Overdue,Boundary never autonomous
+INV-3006,CUST-1004,CON-2004,42000,GBP,2026-07-05,21,2026-06,Second reminder due,Overdue,Medium risk approval
+INV-3007,CUST-1007,CON-2007,3100,GBP,2026-07-22,4,2026-06,First reminder due,Overdue,SMB routine
+INV-3008,CUST-1008,CON-2008,145000,GBP,2026-06-29,27,2026-06,Finance escalation,Overdue,Enterprise chronic late
+INV-3009,CUST-1009,CON-2009,8800,GBP,2026-07-21,5,2026-06,First reminder due,Overdue,Routine reminder
+INV-3010,CUST-1010,CON-2010,76000,GBP,2026-07-10,16,2026-06,Dispute review,Overdue,Dispute-prone enterprise
+INV-3011,CUST-1011,CON-2011,48500,GBP,2026-07-17,9,2026-06,Relationship-sensitive review,Overdue,Borderline autonomy calibration
+INV-3012,CUST-1012,CON-2012,27500,GBP,2026-07-14,12,2026-06,Promise missed,Overdue,Missed promise
+INV-3013,CUST-1001,CON-2001,7200,GBP,2026-07-24,2,2026-07,Grace period,Open,Not yet actionable
+INV-3014,CUST-1004,CON-2004,51500,GBP,2026-07-01,25,2026-06,Approval required,Overdue,Payment plan request
+INV-3015,CUST-1002,CON-2002,9800,GBP,2026-07-19,7,2026-06,Reconciliation review,Overdue,Partial payment mismatch

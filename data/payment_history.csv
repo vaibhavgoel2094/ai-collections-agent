@@ -1,0 +1,16 @@
+payment_id,customer_id,invoice_id,payment_date,payment_amount_gbp,payment_status,delay_days,notes
+PAY-4001,CUST-1001,INV-3001,,0,Unpaid,6,No payment received
+PAY-4002,CUST-1002,INV-3002,,0,Unknown,10,ERP status stale since 2026-07-20
+PAY-4003,CUST-1006,INV-3003,,0,Unpaid,8,Customer disputes employer tax line
+PAY-4004,CUST-1005,INV-3004,,0,Unpaid,8,CFO copied on latest reply
+PAY-4005,CUST-1003,INV-3005,,0,Unpaid,15,Customer requested term extension and credit note
+PAY-4006,CUST-1004,INV-3006,,0,Unpaid,21,Second reminder due
+PAY-4007,CUST-1007,INV-3007,,0,Unpaid,4,Routine first reminder
+PAY-4008,CUST-1008,INV-3008,,0,Unpaid,27,Chronic late payer
+PAY-4009,CUST-1009,INV-3009,,0,Unpaid,5,Routine first reminder
+PAY-4010,CUST-1010,INV-3010,,0,Unpaid,16,Prior disputes on tax allocation
+PAY-4011,CUST-1011,INV-3011,,0,Unpaid,9,No payment posted; customer says internal approval is still moving
+PAY-4012,CUST-1012,INV-3012,,0,Promise missed,12,Customer promised payment on 2026-07-23
+PAY-4013,CUST-1001,INV-3013,,0,Open,2,Inside grace period
+PAY-4014,CUST-1004,INV-3014,,0,Unpaid,25,Payment plan requested
+PAY-4015,CUST-1002,INV-3015,2026-07-24,4200,Partial payment,7,Remittance references parent entity and wrong invoice number

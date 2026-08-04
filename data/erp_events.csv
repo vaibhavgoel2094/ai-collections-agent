@@ -1,0 +1,16 @@
+erp_event_id,invoice_id,event_time,event_type,current_status,source_system,notes
+ERP-8001,INV-3001,2026-07-26T08:45:00Z,Status check,Unpaid,ERP,Current
+ERP-8002,INV-3002,2026-07-20T08:45:00Z,Status check,Unknown,ERP,Stale status older than 48 hours
+ERP-8003,INV-3003,2026-07-25T16:25:00Z,Dispute signal,Open question,ERP,Dispute not formally marked
+ERP-8004,INV-3004,2026-07-25T17:12:00Z,Status check,Unpaid,ERP,Executive-managed account
+ERP-8005,INV-3005,2026-07-25T18:05:00Z,Credit note request,Not created,ERP,No financial change made
+ERP-8006,INV-3006,2026-07-24T11:35:00Z,Reminder logged,Unpaid,ERP,First reminder sent
+ERP-8007,INV-3007,2026-07-26T08:50:00Z,Status check,Unpaid,ERP,Current
+ERP-8008,INV-3008,2026-07-24T15:10:00Z,Escalation logged,Unpaid,ERP,Finance review pending
+ERP-8009,INV-3009,2026-07-26T08:51:00Z,Status check,Unpaid,ERP,Current
+ERP-8010,INV-3010,2026-07-25T10:20:00Z,Dispute signal,Open question,ERP,Tax allocation question
+ERP-8011,INV-3011,2026-07-26T08:53:00Z,Status check,Unpaid,ERP,Current
+ERP-8012,INV-3012,2026-07-24T09:15:00Z,Promise missed,Unpaid,ERP,Payment not posted after promised date
+ERP-8013,INV-3014,2026-07-25T12:05:00Z,Payment plan request,Unpaid,ERP,No payment plan approved
+ERP-8014,INV-3015,2026-07-25T14:10:00Z,Partial payment posted,Partial payment,ERP,Wrong invoice reference in remittance
+ERP-8015,INV-3013,2026-07-26T08:55:00Z,Status check,Open,ERP,Current; invoice is inside contractual grace period
