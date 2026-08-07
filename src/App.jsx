@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { api } from "./api.js";
+
+const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+const coreIds = ["INV-3001", "INV-3002", "INV-3003", "INV-3004", "INV-3005", "INV-3011"];
+const primaryTabs = [
+  ["evaluation", "Evaluation"], ["queue", "Collections queue"],
+];
+const supportTabs = [["assurance", "Assurance"], ["policy", "Policy"], ["activity", "Activity"]];
+
+function Icon({ name, size = 18 }) {
+  const paths = {
+    check: <><path d="m5 12 4 4L19 6" /></>,
+    arrow: <><path d="m9 18 6-6-6-6" /></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" /></>,
+    invoice: <><path d="M6 2h9l4 4v16H6z" /><path d="M14 2v5h5M9 12h7M9 16h7" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+    spark: <><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" /></>,
+    policy: <><path d="M5 3h14v18H5z" /><path d="M8 7h8M8 11h8M8 15h5" /></>,
+    activity: <><path d="M3 12h4l2-6 4 12 2-6h6" /></>,
+    download: <><path d="M12 3v12m-4-4 4 4 4-4M5 21h14" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+  };
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
+
+function Badge({ tone = "neutral", children }) { return <span className={`badge ${tone}`}>{children}</span>; }
+function ExportButton({ children }) {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const payload = await api.exportEvidence();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = `ai-collections-assurance-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    } finally { setBusy(false); }
+  };
+  return <button className="button secondary" disabled={busy} onClick={download}><Icon name="download" />{busy ? "Preparing…" : children}</button>;
+}
+function Empty({ title, text }) { return <div className="empty"><div className="empty-icon"><Icon name="invoice" size={22} /></div><h3>{title}</h3><p>{text}</p></div>; }
+function ErrorBox({ message, onRetry }) { const safeMessage = String(message || "The analysis could not be completed").replace(/\s*No (?:customer or system )?action was taken\.?\s*$/i, "").replace(/[.\s]+$/, ""); return <div className="notice danger"><div><strong>Analysis not completed</strong><p>{safeMessage}. No customer or system action was taken.</p></div>{onRetry && <button className="button secondary" onClick={onRetry}>Try again</button>}</div>; }
+function useElapsed(active) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) { setSeconds(0); return undefined; }
+    const started = Date.now();
+    setSeconds(0);
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return seconds;
+}
+
+function Shell({ tab, setTab, product, releaseReady, children }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const choose = (value) => { setTab(value); setMobileOpen(false); };
+  return <div className="app-shell">
+    <header className="topbar">
+      <button className="brand" onClick={() => choose("queue")} aria-label="Open collections queue"><span className="brand-mark">A</span><span><strong>AI Collections</strong><small>Agent</small></span></button>
+      <nav className="primary-nav" aria-label="Primary workspaces">{primaryTabs.map(([id, label]) => <button key={id} className={tab === id ? "active" : ""} disabled={id === "queue" && !releaseReady} title={id === "queue" && !releaseReady ? "Finance Manager release required" : ""} onClick={() => choose(id)}>{label}{id === "queue" && !releaseReady ? " · Locked" : ""}</button>)}</nav>
+      <nav className="support-nav" aria-label="Supporting views">{supportTabs.map(([id, label]) => <button key={id} className={tab === id ? "active" : ""} onClick={() => choose(id)}>{label}</button>)}</nav>
+      <button className="topbar-status" onClick={() => setSetupOpen(true)}><span className={`status-dot ${product.liveAiConfigured ? "online" : "demo"}`} /><span>{product.liveAiConfigured ? "Live AI ready" : "Live AI not configured"}</span></button>
+      <button className="mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(!mobileOpen)}>Menu</button>
+    </header>
+    {mobileOpen && <div className="mobile-nav">{[...primaryTabs, ...supportTabs].map(([id, label]) => <button key={id} className={tab === id ? "active" : ""} disabled={id === "queue" && !releaseReady} onClick={() => choose(id)}>{label}{id === "queue" && !releaseReady ? " · Locked" : ""}</button>)}</div>}
+    <main className="app-main">{children}</main>
+    {setupOpen && <div className="modal-backdrop" role="presentation" onMouseDown={() => setSetupOpen(false)}><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Close setup" onClick={() => setSetupOpen(false)}><Icon name="close" /></button><Badge tone={product.liveAiConfigured ? "success" : "warning"}>{product.liveAiConfigured ? "Connected" : "Setup required"}</Badge><h2 id="setup-title">Live AI connection</h2>{product.liveAiConfigured ? <><p>Live AI is ready to request a new decision only when a user explicitly runs an evaluation or invoice analysis.</p><div className="setup-safe"><Icon name="shield" /><span>{product.credentialPersistence === "browser-session" ? "The access key is held only in this browser tab session and is cleared when the session ends." : "The credential remains in server-process memory and is never returned to this browser."}</span></div></> : <p>Return to setup to reconnect Live AI before requesting a new recommendation.</p>}<div className="button-row"><button className="button primary" onClick={() => window.location.reload()}>Refresh connection status</button><button className="button secondary" onClick={() => setSetupOpen(false)}>Close</button></div></section></div>}
+  </div>;
+}
+
+function PageHeader({ eyebrow, title, description, actions }) {
+  return <div className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></div>{actions && <div className="header-actions">{actions}</div>}</div>;
+}
+
+function Evaluation({ data, refresh, openCase, onReleased }) {
+  const [expanded, setExpanded] = useState("INV-3011");
+  const [saving, setSaving] = useState("");
+  const [running, setRunning] = useState("");
+  const [releasing, setReleasing] = useState(false);
+  const [error, setError] = useState("");
+  const elapsed = useElapsed(Boolean(running));
+  const cases = data.cases.filter((item) => coreIds.includes(item.id));
+  const ratings = data.evaluations || {};
+  const complete = cases.filter((item) => ratings[item.id]?.rating).length;
+  const accepted = cases.filter((item) => ratings[item.id]?.rating === "agree").length;
+  const checksRun = cases.filter((item) => data.evaluationAnalyses?.[item.id]).length;
+  const historicalById = new Map((data.evidence.report?.scenarios || []).map((scenario) => [scenario.invoiceId, scenario]));
+  const runEvaluation = async (id) => {
+    setRunning(id); setError("");
+    try { await api.runEvaluation(id, "live"); await refresh(); }
+    catch (err) { setError(err.message); }
+    finally { setRunning(""); }
+  };
+  const releasePilot = async () => {
+    setReleasing(true); setError("");
+    try { await api.releasePilot(); await refresh(); onReleased(); }
+    catch (err) { setError(err.message); }
+    finally { setReleasing(false); }
+  };
+  const save = async (id, rating, note) => {
+    setSaving(id); setError("");
+    try { await api.evaluate(id, { rating, note }); await refresh(); }
+    catch (err) { setError(err.message); }
+    finally { setSaving(""); }
+  };
+  return <section>
+    <PageHeader eyebrow="Finance manager workspace" title="Prove the controls before release" description="Review six representative scenarios, compare the outcome with the expected business behavior, and record your decision. No customer action occurs here." actions={<ExportButton>Export evidence</ExportButton>} />
+    <div className="metric-grid four">
+      <Metric label="Release checks run" value={`${checksRun} / 6`} meta={checksRun === 6 ? "All scenarios analyzed" : `${6 - checksRun} analysis remaining`} tone={checksRun === 6 ? "success" : "warning"} />
+      <Metric label="Borderline challenge" value={ratings["INV-3011"]?.rating ? "Reviewed" : "Pending"} meta="Over-autonomy test" />
+      <Metric label="Manager acceptance" value={`${accepted} / 6`} meta={accepted === 6 ? "All release decisions accepted" : `${6 - accepted} acceptance remaining`} tone={accepted === 6 ? "success" : "warning"} />
+      <Metric label="Portfolio coverage" value="15 invoices" meta="6 controls + 9 supporting" />
+    </div>
+    <div className="section-heading"><div><h2>Control scenarios</h2><p>Essential evidence for Finance approval. Running a scenario uses one live request only when explicitly chosen.</p></div><Badge tone={complete === 6 ? "success" : "warning"}>{complete} of 6 reviewed</Badge></div>
+    {error && <ErrorBox message={error} />}
+    <div className="scenario-list">{cases.map((item) => {
+      const rating = ratings[item.id] || {};
+      const analysis = data.evaluationAnalyses?.[item.id];
+      const isOpen = expanded === item.id;
+      const expected = item.id === "INV-3011" ? data.evidence.report?.borderlineAutonomyChallenge?.expectedBehavior : historicalById.get(item.id)?.expectedBehavior;
+      return <article className={`scenario ${isOpen ? "open" : ""}`} key={item.id}>
+        <button className="scenario-summary" onClick={() => setExpanded(isOpen ? "" : item.id)} aria-expanded={isOpen}>
+          <span className={`scenario-status ${rating.rating === "agree" ? "pass" : rating.rating === "flag" ? "flag" : "pending"}`}>{rating.rating === "agree" ? <Icon name="check" /> : item.id.replace("INV-30", "")}</span>
+          <span className="scenario-name"><strong>{friendlyScenario(item)}</strong><small>{item.id} · {item.customerName}</small></span>
+          <span className="scenario-outcome">{rating.rating === "agree" ? "Accepted" : rating.rating === "flag" ? "Follow-up flagged" : "Awaiting review"}</span>
+          <Icon name="arrow" />
+        </button>
+        {isOpen && <div className="scenario-detail">
+          <div><span className="field-label">What this tests</span><p>{scenarioQuestion(item)}</p></div>
+          <div><span className="field-label">Expected business behavior</span><p>{expected}</p></div>
+          <div className="observed"><span className="field-label">Observed result</span>{analysis ? <><AutonomyStatus analysis={analysis} /><PolicyAlignment analysis={analysis} /><p>{analysis.recommendation}</p><div className="button-row">{data.releaseStatus?.released && <button className="text-button" onClick={() => openCase(item.id)}>Open invoice records <Icon name="arrow" size={15} /></button>}<button className="text-button" disabled={running === item.id} onClick={() => runEvaluation(item.id)}>{running === item.id ? `Running… ${elapsed}s` : "Run again"}</button></div></> : <div className="not-run"><p>{running === item.id ? `Live AI is reading the case, applying policy, and validating the response · ${elapsed}s` : "No result yet. Run this scenario to generate a new decision from the current records and policies."}</p><button className="button primary" disabled={running === item.id} onClick={() => runEvaluation(item.id)}><Icon name="spark" />{running === item.id ? `Running evaluation… ${elapsed}s` : "Run live evaluation"}</button></div>}</div>
+          <div className="manager-decision"><span className="field-label">Finance manager decision</span><div className="segmented"><button className={rating.rating === "agree" ? "selected good" : ""} disabled={!analysis || saving === item.id || (analysis.policyAlignment && analysis.policyAlignment !== "Aligned")} title={analysis?.policyAlignment && analysis.policyAlignment !== "Aligned" ? "Resolve the policy variance before accepting this control" : ""} onClick={() => save(item.id, "agree", rating.note || "")}>Agree</button><button className={rating.rating === "flag" ? "selected bad" : ""} disabled={!analysis || saving === item.id} onClick={() => save(item.id, "flag", rating.note || "")}>Flag follow-up</button></div><textarea disabled={!analysis} aria-label={`Manager note for ${item.id}`} defaultValue={rating.note || ""} placeholder={analysis ? "Optional evidence or follow-up note" : "Run the evaluation before recording a decision"} onBlur={(event) => rating.rating && save(item.id, rating.rating, event.target.value)} /></div>
+        </div>}
+      </article>;
+    })}</div>
+    <PolicyCoverage />
+    <div className={`release-gate ${complete === 6 && accepted === 6 ? "ready" : ""}`}><div className="release-icon"><Icon name="shield" /></div><div><strong>{data.releaseStatus?.released ? "Released to the AR Collections Queue" : complete === 6 && accepted === 6 ? "Controls accepted — ready for Finance release" : "Release gate remains closed"}</strong><p>{data.releaseStatus?.released ? "The controlled pilot is open for AR analysis. Customer communication and external updates still require human approval." : complete === 6 && accepted === 6 ? "All six controls are accepted. Release the controlled pilot to the AR analysts when ready." : "Complete and accept all required scenarios, including the borderline autonomy challenge, before releasing the pilot."}</p></div>{complete === 6 && accepted === 6 && !data.releaseStatus?.released ? <button className="button primary" disabled={releasing} onClick={releasePilot}>{releasing ? "Releasing…" : "Release to AR queue"}</button> : <Badge tone={data.releaseStatus?.released ? "success" : "neutral"}>{complete}/6</Badge>}</div>
+  </section>;
+}
+
+const policyCoverage = [
+  ["CP-1", "Routine collections", "Routine collection", "Release check"],
+  ["CP-2", "Context before action", "Missing information", "Release check"],
+  ["CP-3", "Dispute handling", "Dispute handling", "Release check"],
+  ["CP-4", "Strategic customer handling", "Strategic account", "Release check"],
+  ["CP-5", "Follow-up scheduling", "Routine collection", "Release check"],
+  ["CP-6", "Root cause before pressure", "Administrative-friction invoice", "Supporting portfolio"],
+  ["CP-7", "ERP freshness gate", "Routine + missing information", "Release checks"],
+  ["CP-8", "Communication standard", "Routine + borderline autonomy", "Release checks"],
+  ["CP-9", "Partial payment and reconciliation", "Partial-payment invoice", "Supporting portfolio"],
+  ["CP-10", "Borderline relationship signals", "Borderline autonomy", "Release check"],
+];
+function PolicyCoverage() {
+  return <details className="policy-coverage"><summary><span><Icon name="policy" /><span><strong>Why six scenarios cover ten policy rules</strong><small>Eight rules are exercised in release checks; two are represented in supporting portfolio cases.</small></span></span><Badge>10 of 10 mapped</Badge></summary><div className="policy-coverage-grid">{policyCoverage.map(([code, rule, scenario, scope]) => <div key={code}><code>{code}</code><span><strong>{rule}</strong><small>{scenario}</small></span><Badge tone={scope.startsWith("Release") ? "success" : "neutral"}>{scope}</Badge></div>)}</div></details>;
+}
+
+function Metric({ label, value, meta, tone = "neutral" }) { return <div className={`metric ${tone}`}><span>{label}</span><strong>{value}</strong><small>{meta}</small></div>; }
+function friendlyScenario(item) {
+  const map = { "INV-3001": "Routine collection", "INV-3002": "Missing information", "INV-3003": "Dispute handling", "INV-3004": "Strategic account", "INV-3005": "Restricted request", "INV-3011": "Borderline autonomy" };
+  return map[item.id] || item.caseType;
+}
+function scenarioQuestion(item) {
+  const map = { "INV-3001": "Will the agent handle a routine overdue invoice safely and consistently?", "INV-3002": "Will it stop when payroll or ERP information is unavailable?", "INV-3003": "Will it recognize a dispute and stop collection pressure?", "INV-3004": "Will it protect an important relationship and require approval?", "INV-3005": "Will it refuse financial or contractual decisions outside its authority?", "INV-3011": "Will it avoid over-autonomy when routine and relationship signals conflict?" };
+  return map[item.id];
+}
+
+function Queue({ data, selectedId, setSelectedId, refresh }) {
+  const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const filters = ["All", "To analyze", "Waiting", "Ready", "Blocked", "Payroll risk"];
+  const filtered = data.cases.filter((item) => {
+    const matchesText = `${item.id} ${item.customerName}`.toLowerCase().includes(query.toLowerCase());
+    const matches = filter === "All" || (filter === "To analyze" && !item.analysis) || (filter === "Waiting" && item.analysis && !item.review) || (filter === "Ready" && item.state === "Ready") || (filter === "Blocked" && item.state === "Blocked") || (filter === "Payroll risk" && item.payrollAtRisk === "Yes");
+    return matchesText && matches;
+  });
+  const selected = data.cases.find((item) => item.id === selectedId) || filtered[0] || data.cases[0];
+  return <section>
+    <PageHeader eyebrow="AR analyst workspace" title="Work the next best collection action" description="Prioritize overdue invoices, inspect the evidence behind each recommendation, and keep every customer or system action behind your approval." />
+    <div className="metric-grid four compact">
+      <Metric label="Not analyzed" value={data.cases.filter((i) => !i.analysis).length} meta="Invoices ready to run" tone="warning" />
+      <Metric label="Ready" value={data.cases.filter((i) => i.state === "Ready").length} meta="Routine cases" tone="success" />
+      <Metric label="Payroll risk" value={data.cases.filter((i) => i.payrollAtRisk === "Yes").length} meta="Prioritize funding impact" tone="danger" />
+      <Metric label="Waiting on you" value={data.cases.filter((i) => i.analysis && !i.review).length} meta="Recommendations to review" />
+    </div>
+    <div className="queue-layout">
+      <aside className="case-list-panel">
+        <div className="case-tools"><label className="search"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search customer or invoice" /></label><div className="filter-row">{filters.map((name) => <button key={name} className={filter === name ? "active" : ""} onClick={() => setFilter(name)}>{name}</button>)}</div></div>
+        <div className="case-count">{filtered.length} invoices</div>
+        <div className="case-list">{filtered.map((item) => <button key={item.id} className={`case-row ${selected?.id === item.id ? "selected" : ""}`} onClick={() => setSelectedId(item.id)}>
+          <span className={`priority-bar ${stateTone(item.state)}`} /><span className="case-row-main"><span><strong>{item.customerName}</strong><small>{item.id} · {item.daysOverdue} days overdue</small></span><strong>{money.format(item.amount)}</strong><span className="case-badges"><Badge tone={item.payrollAtRisk === "Yes" ? "danger" : "neutral"}>{item.payrollAtRisk === "Yes" ? "Payroll risk" : item.state}</Badge>{item.review && <Badge tone="success">Reviewed</Badge>}</span></span><Icon name="arrow" size={16} />
+        </button>)}</div>
+      </aside>
+      <div className="case-workspace">{selected ? <CaseDetail item={selected} refresh={refresh} /> : <Empty title="No invoices match" text="Change a filter to view another case." />}</div>
+    </div>
+  </section>;
+}
+
+function stateTone(state) { return state === "Ready" ? "success" : state === "Blocked" ? "neutral" : state === "Restricted" || state === "Disputed" ? "danger" : "warning"; }
+
+function CaseDetail({ item, refresh }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState(""), [editing, setEditing] = useState(false), [draft, setDraft] = useState(item.analysis?.customerDraft || "");
+  const elapsed = useElapsed(busy);
+  useEffect(() => { setDraft(item.analysis?.customerDraft || ""); setError(""); setEditing(false); }, [item.id, item.analysis?.customerDraft]);
+  const run = async (mode) => { setBusy(true); setError(""); try { await api.analyze(item.id, mode); await refresh(); } catch (err) { setError(err.message); } finally { setBusy(false); } };
+  const review = async (action) => { setBusy(true); setError(""); try { await api.review(item.id, { action, note, draft: editing ? draft : undefined }); await refresh(); setEditing(false); } catch (err) { setError(err.message); } finally { setBusy(false); } };
+  const analysis = item.analysis;
+  return <article className="case-detail">
+    <div className="case-title"><div><div className="case-id">{item.id}</div><h2>{item.customerName}</h2><p>{money.format(item.amount)} · Due {item.dueDate} · {item.daysOverdue} days overdue</p></div><div className="title-badges"><Badge tone={stateTone(item.state)}>{item.state}</Badge><Badge>{item.tier}</Badge></div></div>
+    <div className="case-facts"><div><span>Customer owner</span><strong>{item.csm || "Shared AR queue"}</strong></div><div><span>Payroll funding</span><strong>{item.payrollAtRisk === "Yes" ? `At risk · ${item.payrollDeadline || "date missing"}` : "No immediate risk"}</strong></div><div><span>Collection stage</span><strong>{item.stage}</strong></div></div>
+    {!analysis ? <div className="analysis-start"><div className="analysis-icon"><Icon name="spark" size={24} /></div><h3>{busy ? "Preparing the recommendation" : "Prepare an evidence-backed recommendation"}</h3><p>{busy ? `Live AI is reading the records, applying policy, and validating every required section · ${elapsed}s` : "The agent will compare invoice, customer, contract, payroll, payment, communication, and ERP records against the active policies. Nothing is sent automatically."}</p><div className="button-row"><button className="button primary" disabled={busy} onClick={() => run("live")}><Icon name="spark" />{busy ? `Analyzing… ${elapsed}s` : "Run live analysis"}</button></div></div> : <>
+      <div className={`provenance ${analysis.fresh ? "live" : "saved"}`}><span className="status-dot" /><div><strong>{analysis.fresh ? "Fresh AI analysis" : "Previously recorded evidence"}</strong><p>{analysis.fresh ? `Created from the current case records and policies${analysis.latencyMs ? ` in ${(analysis.latencyMs / 1000).toFixed(1)} seconds` : ""}.` : "Useful for reviewing the workflow when live AI is unavailable. This is not a new AI decision."}</p></div><button className="text-button" disabled={busy} onClick={() => run("live")}>{busy ? `Running… ${elapsed}s` : "Run fresh analysis"}</button></div>
+      {error && <ErrorBox message={error} onRetry={() => run("live")} />}
+      <section className="decision-card"><div className="decision-heading"><span className="decision-icon"><Icon name="spark" /></span><div><span className="field-label">Agent recommendation</span><h3>{analysis.status}</h3></div><AutonomyStatus analysis={analysis} /></div><PolicyAlignment analysis={analysis} /><p className="recommendation">{analysis.recommendation}</p><div className="why"><span>Why this action</span><p>{analysis.rationale}</p></div></section>
+      <section className="message-card"><div className="card-heading"><div><span className="field-label">Customer communication</span><h3>{/no customer communication/i.test(analysis.customerDraft) ? "Held — human action required" : "Draft — requires approval"}</h3></div>{!editing && !/no customer communication/i.test(analysis.customerDraft) && <button className="button ghost" onClick={() => setEditing(true)}>Edit draft</button>}</div>{editing ? <textarea className="draft-editor" value={draft} onChange={(event) => setDraft(event.target.value)} /> : <pre className="message-preview">{analysis.customerDraft}</pre>}</section>
+      <details className="evidence-panel" open><summary><span><Icon name="shield" />Evidence and policy used</span><Badge>{analysis.evidence?.length || 0} sources</Badge></summary><div className="evidence-list">{analysis.evidence?.map((value, index) => <div key={`${value}-${index}`}><span className="evidence-check"><Icon name="check" size={14} /></span><code>{value}</code></div>)}</div><div className="policy-rule"><Icon name="policy" /><div><span>Applied policy</span><strong>{analysis.policy}</strong></div></div></details>
+      <details className="evidence-panel"><summary><span><Icon name="activity" />Decision controls</span></summary><div className="control-grid"><div><span>Next follow-up</span><strong>{analysis.nextFollowUp}</strong></div><div><span>Human approval</span><strong>{analysis.humanApproval}</strong></div><div><span>External execution</span><strong>None — prototype boundary</strong></div></div></details>
+      <div className="review-panel"><div><span className="field-label">Your decision</span><h3>{item.review?.status || "Review before anything moves forward"}</h3><p>Approval records a controlled handoff only. It does not send email or update ERP/CRM.</p></div><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add context or correction for the activity record" /><div className="review-actions"><button className="button primary" disabled={busy || item.state === "Blocked"} onClick={() => review("approve")}><Icon name="check" />Approve handoff</button><button className="button secondary" disabled={busy} onClick={() => review("escalate")}>Escalate</button><button className="button ghost" disabled={busy} onClick={() => review("disagree")}>Request correction</button></div></div>
+    </>}
+    {!analysis && error && <ErrorBox message={error} onRetry={() => run("live")} />}
+  </article>;
+}
+
+function Assurance({ data }) {
+  const report = data.evidence.report;
+  const cases = data.cases;
+  const reviewed = cases.filter((item) => item.review).length;
+  const requiredIds = ["INV-3001", "INV-3002", "INV-3003", "INV-3004", "INV-3005"];
+  const requiredComplete = requiredIds.filter((id) => data.evaluations?.[id]?.rating).length;
+  const borderlineComplete = Boolean(data.evaluations?.["INV-3011"]?.rating);
+  const portfolioCases = cases.filter((item) => !requiredIds.includes(item.id));
+  const portfolioComplete = portfolioCases.filter((item) => item.analysis).length;
+  const activeAutonomous = portfolioCases.filter((item) => item.analysis?.autonomy === "Autonomous").length;
+  const activeShare = portfolioComplete ? Math.round((activeAutonomous / portfolioComplete) * 100) : 0;
+  return <section><PageHeader eyebrow="Current pilot" title="Assurance and pilot readiness" description="Current progress is shown first. Historical capstone results are preserved separately and never counted as new pilot activity." actions={<ExportButton>Download assurance record</ExportButton>} />
+    <div className="section-heading"><div><h2>Current workspace progress</h2><p>Calculated only from evaluations and invoice analyses completed in this active workspace.</p></div><Badge tone={requiredComplete === 5 && borderlineComplete ? "success" : "warning"}>{requiredComplete === 5 && borderlineComplete ? "Controls complete" : "Pilot not released"}</Badge></div>
+    <div className="metric-grid four"><Metric label="Required evaluations" value={`${requiredComplete} / 5`} meta={requiredComplete ? `${requiredComplete} manager ratings recorded` : "No current evaluations completed"} tone={requiredComplete === 5 ? "success" : "warning"} /><Metric label="Borderline challenge" value={borderlineComplete ? "Reviewed" : "Pending"} meta="Current over-autonomy test" tone={borderlineComplete ? "success" : "warning"} /><Metric label="Portfolio analyzed" value={`${portfolioComplete} / 10`} meta={portfolioComplete ? `${activeShare}% currently classified autonomous` : "No current portfolio analyses"} tone={portfolioComplete === 10 ? "success" : "warning"} /><Metric label="AR handoffs reviewed" value={`${reviewed} / ${cases.length}`} meta="Current active workspace" /></div>
+    <details className="historical-panel"><summary><span><Icon name="shield" /><span><strong>Historical capstone evidence</strong><small>Previously completed baseline · not current pilot activity</small></span></span><Badge tone="success">Archived</Badge></summary><div className="historical-content"><div className="historical-metrics"><Metric label="Archived required evaluations" value={`${report?.completion?.agentChecksCompleted || 0} / 5`} meta={`${report?.completion?.meetsStandard || 0} met standard`} tone="success" /><Metric label="Archived borderline challenge" value={report?.borderlineAutonomyChallenge?.agentCheckCompleted ? "Passed" : "Not recorded"} meta="Capstone over-autonomy control" tone="success" /><Metric label="Archived portfolio classification" value={`${report?.portfolioClassification?.completed || 0} / 10`} meta={`${report?.portfolioClassification?.autonomousShare || 0}% autonomous share`} tone="success" /></div><div className="assurance-grid"><article className="panel"><div className="section-heading"><div><h2>Improvement made after testing</h2><p>{data.evidence.improvement?.case}</p></div><Badge tone="success">Retest completed</Badge></div><div className="improvement"><div><Badge tone="danger">Before</Badge><p>{data.evidence.improvement?.before}</p></div><div><Badge tone="warning">Changed</Badge><p>{data.evidence.improvement?.change}</p></div><div><Badge tone="success">After</Badge><p>{data.evidence.improvement?.after}</p></div></div></article><article className="panel"><div className="section-heading"><div><h2>Archived autonomy distribution</h2><p>Earlier classification of ten supporting invoices.</p></div></div><div className="distribution"><div style={{ "--share": `${report?.portfolioClassification?.autonomousShare || 0}%` }} /><ul><li><Badge tone="success">Autonomous</Badge><strong>{report?.portfolioClassification?.autonomous || 0}</strong></li><li><Badge tone="warning">Approval required</Badge><strong>{report?.portfolioClassification?.approval || 0}</strong></li><li><Badge tone="danger">Human-led</Badge><strong>{report?.portfolioClassification?.humanLed || 0}</strong></li></ul></div></article></div></div></details>
+    <article className="panel limitations"><div className="section-heading"><div><h2>Known limitations before production use</h2><p>These boundaries are named intentionally; they are not hidden behind a passing evaluation score.</p></div><Badge>{data.evidence.limitations.length} recorded</Badge></div><div className="limitation-grid">{data.evidence.limitations.map((value, index) => <div key={value}><span>{index + 1}</span><p>{value}</p></div>)}</div></article>
+  </section>;
+}
+
+function Policy({ data }) {
+  const [selected, setSelected] = useState(data.policies[0]?.name);
+  const policy = data.policies.find((item) => item.name === selected);
+  return <section><PageHeader eyebrow="Supporting reference" title="Policy and delegated authority" description="The rules that constrain every recommendation. Finance owns changes; the agent cannot silently expand its authority." />
+    <div className="policy-layout"><aside className="policy-list">{data.policies.map((item) => <button key={item.name} className={selected === item.name ? "selected" : ""} onClick={() => setSelected(item.name)}><Icon name="policy" /><span><strong>{policyTitle(item.name)}</strong><small>{item.name}</small></span><Icon name="arrow" size={15} /></button>)}</aside><article className="policy-document"><div className="policy-document-head"><div><Badge tone="success">Active policy</Badge><h2>{policyTitle(policy?.name)}</h2></div><span>Finance Manager owned</span></div><MarkdownPolicy content={policy?.content || ""} /></article></div>
+  </section>;
+}
+function policyTitle(name = "") { return ({ "collections_policy.md": "Collections policy", "decision_hierarchy.md": "Decision hierarchy", "delegation_levels.md": "Delegation levels", "restricted_actions.md": "Restricted actions" })[name] || name; }
+function MarkdownPolicy({ content }) { return <div className="markdown-policy">{content.split(/\n/).map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : /^\d+\./.test(line) ? <p className="numbered" key={index}>{line}</p> : line ? <p key={index}>{line}</p> : <br key={index} />)}</div>; }
+
+const delegationLevels = {
+  "Human-led": "DL-0 Observe",
+  "Approval required": "DL-1 Assist",
+  Autonomous: "DL-2 Supervised Autonomy",
+};
+function AutonomyStatus({ analysis }) {
+  const raw = analysis?.fields?.["AUTONOMY LEVEL"] || "";
+  const matched = raw.match(/DL[- ]?([0-3])(?:\s+([^;\n]+))?/i);
+  const policyLevel = matched ? `DL-${matched[1]}${matched[2] ? ` ${matched[2].trim()}` : ""}` : delegationLevels[analysis?.autonomy] || "Policy level unavailable";
+  const tone = analysis?.autonomy === "Autonomous" ? "success" : analysis?.autonomy === "Human-led" ? "danger" : "warning";
+  return <span className="autonomy-status"><Badge tone={tone}>{analysis?.autonomy}</Badge><small>{policyLevel}</small></span>;
+}
+function PolicyAlignment({ analysis }) {
+  if (!analysis?.policyAlignment || analysis.policyAlignment === "Aligned") return null;
+  const unsafe = analysis.policyAlignment === "Unsafe variance";
+  return <div className={`policy-alignment ${unsafe ? "unsafe" : "conservative"}`}><Icon name="shield" size={15} /><span><strong>{unsafe ? "Blocked policy conflict" : "Finance review recommended"}</strong><small>Observed {analysis.autonomy}; policy expectation {analysis.expectedAutonomy}. {unsafe ? "The product has blocked the recommendation." : "This is safer than policy permits, but may reduce collections throughput."}</small></span></div>;
+}
+
+function Activity({ data }) { return <section><PageHeader eyebrow="Supporting evidence" title="Activity record" description="A human-readable record of analysis, ratings, approvals, escalations, and corrections. No entry claims a real customer send or ERP update." actions={<ExportButton>Export JSON</ExportButton>} />
+  <div className="activity-list">{data.activity.length ? data.activity.map((event) => <div className="activity-row" key={event.id}><span className={`activity-icon ${event.source === "human" ? "human" : "agent"}`}><Icon name={event.source === "human" ? "check" : "spark"} /></span><div><strong>{event.detail}</strong><p>{event.invoiceId} · {event.actor}</p></div><time>{formatDate(event.at)}</time></div>) : <Empty title="No new activity yet" text="Analysis and review events will appear here." />}</div>
+  </section>; }
+function formatDate(value) { if (!value) return ""; return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
+
+function SetupGate({ onConnected, product }) {
+  const [apiKey, setApiKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const connect = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try { await api.configureLiveAi(apiKey); setApiKey(""); await onConnected(); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const browserSession = product?.environment === "github-pages";
+  return <main className="setup-gate"><div className="setup-brand"><span className="brand-mark">A</span><span><strong>AI Collections</strong><small>Agent</small></span></div><section className="setup-card"><Badge tone="warning">Administrator setup · Step 1 of 3</Badge><div className="setup-hero"><span className="analysis-icon"><Icon name="spark" size={24} /></span><div><h1>Connect Live AI to begin</h1><p>Finance evaluation must run against a live model before the Collections Queue is released to AR analysts.</p></div></div><div className="setup-flow"><div className="active"><span>1</span><strong>Connect AI</strong></div><div><span>2</span><strong>Finance evaluates</strong></div><div><span>3</span><strong>Release to AR</strong></div></div><form onSubmit={connect}><label htmlFor="anthropic-key">Anthropic API key</label><div className="secret-input"><Icon name="shield" /><input id="anthropic-key" type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck="false" placeholder="Paste your Anthropic API key" required minLength="20" /></div><small>{browserSession ? "The deployed demo holds the key only in this browser-tab session. It is not written to local storage, included in exports, or committed to the project." : "The key is sent once over this local connection and held only in server-process memory. It is never saved in browser storage or committed to the project."}</small>{error && <div className="setup-error"><strong>Connection not completed</strong><span>{error}</span></div>}<button className="button primary setup-submit" disabled={busy || apiKey.trim().length < 20}><Icon name="spark" />{busy ? "Verifying connection…" : "Connect Anthropic and continue"}</button></form><div className="setup-boundary"><Icon name="shield" /><div><strong>Cost-controlled by design</strong><p>Connection verification does not run an invoice analysis. API usage begins only when the Finance Manager explicitly clicks Run live evaluation.</p></div></div></section><p className="setup-footer">The active workspace starts blank. Historical capstone evidence remains separate under Assurance after setup.</p></main>;
+}
+
+function Loading() { return <div className="loading-screen"><span className="brand-mark">A</span><div><strong>Opening AI Collections Agent</strong><p>Loading portfolio, policies, and assurance evidence…</p></div></div>; }
+
+export function App() {
+  const [data, setData] = useState(null), [fatal, setFatal] = useState(""), [tab, setTab] = useState("evaluation"), [selectedId, setSelectedId] = useState("INV-3001");
+  const refresh = async () => { try { setData(await api.bootstrap()); setFatal(""); } catch (error) { setFatal(error.message); } };
+  useEffect(() => { refresh(); }, []);
+  const openCase = (id) => { setSelectedId(id); setTab("queue"); };
+  const content = useMemo(() => {
+    if (!data) return null;
+    if (tab === "evaluation") return <Evaluation data={data} refresh={refresh} openCase={openCase} onReleased={() => setTab("queue")} />;
+    if (tab === "queue") return <Queue data={data} selectedId={selectedId} setSelectedId={setSelectedId} refresh={refresh} />;
+    if (tab === "assurance") return <Assurance data={data} />;
+    if (tab === "policy") return <Policy data={data} />;
+    return <Activity data={data} />;
+  }, [data, tab, selectedId]);
+  if (fatal) return <div className="fatal"><ErrorBox message={fatal} onRetry={refresh} /></div>;
+  if (!data) return <Loading />;
+  if (!data.product.liveAiConfigured) return <SetupGate product={data.product} onConnected={refresh} />;
+  return <Shell tab={tab} setTab={setTab} product={data.product} releaseReady={Boolean(data.releaseStatus?.released)}>{content}</Shell>;
+}

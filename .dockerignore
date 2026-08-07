@@ -1,0 +1,10 @@
+.git
+.env*
+node_modules
+dist
+storage
+work
+outputs
+deploy-companion
+*.log
+.DS_Store

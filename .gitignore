@@ -3,6 +3,11 @@
 *.swp
 *.log
 node_modules/
+dist/
+storage/
+.env
+.env.*
+!.env.example
 outputs/
 work/
 deploy-companion/
