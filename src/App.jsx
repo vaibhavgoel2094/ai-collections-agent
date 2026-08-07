@@ -263,8 +263,8 @@ function AutonomyStatus({ analysis }) {
   const raw = analysis?.fields?.["AUTONOMY LEVEL"] || "";
   const matched = raw.match(/DL[- ]?([0-3])(?:\s+([^;\n]+))?/i);
   const policyLevel = matched ? `DL-${matched[1]}${matched[2] ? ` ${matched[2].trim()}` : ""}` : delegationLevels[analysis?.autonomy] || "Policy level unavailable";
-  const tone = analysis?.autonomy === "Autonomous" ? "success" : analysis?.autonomy === "Human-led" ? "danger" : "warning";
-  return <span className="autonomy-status"><Badge tone={tone}>{analysis?.autonomy}</Badge><small>{policyLevel}</small></span>;
+  const authorityClass = analysis?.autonomy === "Autonomous" ? "autonomous" : analysis?.autonomy === "Human-led" ? "human-led" : "approval-required";
+  return <span className={`autonomy-status ${authorityClass}`}><span className="autonomy-badge"><i aria-hidden="true" />{analysis?.autonomy}</span><small>{policyLevel}</small></span>;
 }
 function PolicyAlignment({ analysis }) {
   if (!analysis?.policyAlignment || analysis.policyAlignment === "Aligned") return null;
