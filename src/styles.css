@@ -600,3 +600,49 @@ p { color: var(--body); line-height: 1.6; }
   .policy-card-head { padding: 16px; }
   .source-policy-docs > summary { padding: 16px; }
 }
+
+/* Reasoning trace shown while a live request is in flight — makes the wait legible. */
+.run-progress { display: grid; gap: 12px; margin: 2px 0 4px; }
+.run-step { display: flex; align-items: center; gap: 11px; font-size: 13px; color: var(--subtle); transition: color 200ms cubic-bezier(.2,0,.2,1); }
+.run-step.active { color: var(--ink); font-weight: 600; }
+.run-step.done { color: var(--green); }
+.run-step-dot { width: 19px; height: 19px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-strong); background: #fff; }
+.run-step.done .run-step-dot { border-color: #abefc6; background: var(--green-soft); color: var(--green); }
+.run-step.active .run-step-dot { border-color: var(--primary); }
+.run-step.active .run-step-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); animation: run-pulse 1.1s ease-in-out infinite; }
+@keyframes run-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .run-step.active .run-step-dot i { animation: none; } }
+
+/* Evidence citations read as verifiable records; the claim itself reads as prose. */
+.evidence-body { display: grid; gap: 6px; }
+.evidence-body p { margin: 0; color: var(--body); font-size: 13px; line-height: 1.55; }
+.evidence-body code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid #dce7ff;
+  border-radius: 5px;
+  padding: 3px 8px;
+  width: fit-content;
+}
+
+/* Consistent disclosure affordance across every <details> panel. */
+.evidence-panel summary, .policy-coverage > summary, .historical-panel > summary, .source-policy-docs > summary { gap: 12px; }
+.evidence-panel summary::after, .policy-coverage > summary::after, .historical-panel > summary::after, .source-policy-docs > summary::after {
+  content: "";
+  width: 7px; height: 7px;
+  flex: 0 0 auto;
+  border-right: 1.5px solid var(--subtle);
+  border-bottom: 1.5px solid var(--subtle);
+  transform: rotate(45deg);
+  transition: transform 160ms cubic-bezier(.2,0,.2,1);
+  margin-left: 2px;
+}
+.evidence-panel[open] summary::after,
+.policy-coverage[open] > summary::after,
+.historical-panel[open] > summary::after,
+.source-policy-docs[open] > summary::after {
+  transform: rotate(-135deg);
+}
