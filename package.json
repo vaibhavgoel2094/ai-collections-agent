@@ -1,9 +1,9 @@
 {
-  "name": "ai-collections-agent",
+  "name": "flux-collect",
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Policy-grounded AI collections decisioning for finance managers and AR analysts.",
+  "description": "Flux Collect finds what blocks payment and recommends the safest policy-grounded next action.",
   "engines": {
     "node": ">=20"
   },

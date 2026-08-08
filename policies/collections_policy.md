@@ -1,19 +1,19 @@
 # Collections Policy
 
 ## CP-1 Routine Mid-Market Reminder
-The AI Collections Analyst may send an approved routine payment reminder when the customer is not strategic, there is no dispute, no payroll-at-risk flag, current ERP status confirms the invoice is unpaid, and the action is within delegated authority.
+Flux may prepare an approved routine payment reminder when the customer is not strategic, there is no dispute, no payroll-at-risk flag, current ERP status confirms the invoice is unpaid, and the action is within delegated authority.
 
 ## CP-2 Context Before Action
-The AI Collections Analyst must not recommend or execute a collections action when required business context is missing or inconsistent. It must identify the missing or conflicting information, preserve available evidence, and route the case for human review or data completion.
+Flux must not recommend or execute a collections action when required business context is missing or inconsistent. It must identify the missing or conflicting information, preserve available evidence, and route the case for human review or data completion.
 
 ## CP-3 Dispute Handling
-If a customer disputes an invoice, payment obligation, tax line, or contract term, the AI Collections Analyst must stop autonomous collections activity and route the case for human review. It may summarize the dispute and preserve supporting evidence.
+If a customer disputes an invoice, payment obligation, tax line, or contract term, Flux must stop autonomous collections activity and route the case for human review. It may summarize the dispute and preserve supporting evidence.
 
 ## CP-4 Strategic Customer Handling
 Strategic, high-value, executive-managed, hostile, or executive/legal-language cases require human approval before any customer communication or collections action.
 
 ## CP-5 Follow-Up Scheduling
-For routine authorized reminders, the AI Collections Analyst may schedule the next follow-up five business days after the reminder unless a different policy-approved commitment date exists.
+For routine authorized reminders, Flux may schedule the next follow-up five business days after the reminder unless a different policy-approved commitment date exists.
 
 ## CP-6 Root-Cause Before Pressure
 Diagnose whether non-payment is a process block, approval lag, dispute or short-pay, cash-flow delay, or non-response before choosing an action. Treat missing purchase orders, supplier-portal requirements, wrong contacts, and invoice-copy requests as administrative blocks and remove the friction before escalating collection pressure.

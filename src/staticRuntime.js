@@ -158,7 +158,7 @@ async function callAnthropic(item) {
 function bootstrap() {
   const state = readState();
   return {
-    product: { name: "AI Collections Agent", environment: "github-pages", liveAiConfigured: Boolean(sessionStorage.getItem(API_KEY)), model: "claude-sonnet-4-5", credentialPersistence: "browser-session" },
+    product: { name: "Flux", tagline: "AI that keeps cash moving", environment: "github-pages", liveAiConfigured: Boolean(sessionStorage.getItem(API_KEY)), model: "claude-sonnet-4-5", credentialPersistence: "browser-session" },
     cases: cases.map((item) => safeCase(item, state.analyses[item.id], state.reviews[item.id])),
     evaluations: state.evaluations, policies, evaluationAnalyses: state.evaluationAnalyses,
     evidence: { report: evidenceReport, improvement: evidenceReport.improvementEvidence, limitations: evidenceReport.namedLimitations || [] },
@@ -218,6 +218,6 @@ export const staticApi = {
     state.activity.push({ id: uid(), at: state.releaseStatus.releasedAt, type: "release", invoiceId: "PORTFOLIO", actor: "Finance Manager", detail: "Controlled AR pilot released", source: "human" });
     writeState(state); return { releaseStatus: state.releaseStatus };
   },
-  exportEvidence: async () => ({ exportedAt: new Date().toISOString(), product: "AI Collections Agent", evidence: evidenceReport, currentState: readState() }),
+  exportEvidence: async () => ({ exportedAt: new Date().toISOString(), product: "Flux", productLine: "Flux Collect", evidence: evidenceReport, currentState: readState() }),
   resetSession: async () => { localStorage.removeItem(STATE_KEY); return { ok: true }; },
 };

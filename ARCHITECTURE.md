@@ -1,4 +1,6 @@
-# Architecture and migration map
+# Flux architecture and migration map
+
+Flux is the AI operating layer for finance. This repository implements its first workflow, **Flux Collect**: investigate what is blocking an overdue receivable, determine the safest policy-compliant next action, and preserve human authority over every customer-facing or production-system action during the pilot.
 
 ## Design foundation
 

@@ -162,7 +162,7 @@ export async function createApp({ store = new JsonStore(), logger = pino({ level
     const state = await store.read();
     const cases = portfolio.cases.map((item) => safeCase(item, state.analyses?.[item.id], state.reviews?.[item.id]));
     response.json({
-      product: { name: "AI Collections Agent", environment: process.env.NODE_ENV || "development", liveAiConfigured: Boolean(runtimeApiKey), model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5", credentialPersistence: "server-memory" },
+      product: { name: "Flux", tagline: "AI that keeps cash moving", environment: process.env.NODE_ENV || "development", liveAiConfigured: Boolean(runtimeApiKey), model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5", credentialPersistence: "server-memory" },
       cases, evaluations: state.evaluations || {}, policies: portfolio.policies,
       evaluationAnalyses: state.evaluationAnalyses || {},
       evidence: { report: seedReport, improvement: seedReport?.improvementEvidence, limitations: seedReport?.namedLimitations || [] },
@@ -297,7 +297,7 @@ export async function createApp({ store = new JsonStore(), logger = pino({ level
   app.get("/api/export", async (_request, response) => {
     const state = await store.read();
     response.setHeader("content-disposition", `attachment; filename=ai-collections-assurance-${new Date().toISOString().slice(0, 10)}.json`);
-    response.json({ exportedAt: new Date().toISOString(), product: "AI Collections Agent", evidence: seedReport, currentState: state });
+    response.json({ exportedAt: new Date().toISOString(), product: "Flux", productLine: "Flux Collect", evidence: seedReport, currentState: state });
   });
 
   app.post("/api/reset", async (request, response) => {

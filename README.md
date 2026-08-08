@@ -1,12 +1,18 @@
-# AI Collections Agent
+# Flux
 
-Payroll-aware, policy-grounded collections decisioning for Finance Managers and AR analysts. The product synthesizes invoice, customer, contract, payment, payroll, email, ERP, and collections-history context into an evidence-backed next action while keeping customer communication and system changes behind a human decision.
+**AI that keeps cash moving.**
+
+Finance is a system of flows. Flux starts with the most immediate one: cash flow. Traditional collections software identifies what is overdue and sends another reminder. Flux investigates **why payment is blocked**, brings together invoice, customer, contract, payment, payroll, conversation, dispute, ERP, and policy context, and recommends the safest next action to get money moving again.
+
+**Flux doesn’t chase invoices. It keeps cash flowing.**
+
+The current product is **Flux Collect**, a payroll-aware, policy-grounded collections analyst for Finance Managers and AR analysts. It answers four questions for each overdue receivable: What happened? What is blocking payment? What should happen next? Can Flux safely proceed? Customer communication and production-system changes remain behind a human decision throughout this pilot.
 
 ## Product journeys
 
-- **Live AI setup** — the administrator connects Anthropic before entering the product. The local server holds the key in process memory; the GitHub Pages demo holds it only in the current browser-tab session.
-- **Evaluation** — a Finance Manager reviews five required controls plus a borderline autonomy challenge before releasing a pilot.
-- **Collections queue** — an AR analyst prioritizes invoices, requests an analysis, inspects evidence and policy, then approves a controlled handoff, escalates, edits, or requests correction.
+- **Live AI setup** — the administrator connects Flux to Anthropic before entering the product. The local server holds the key in process memory; the GitHub Pages demo holds it only in the current browser-tab session.
+- **Evaluation** — a Finance Manager reviews five required controls plus a borderline autonomy challenge before releasing Flux to the AR team.
+- **Collections queue** — an AR analyst prioritizes invoices, asks Flux to identify the blocker and next action, inspects evidence and policy, then approves a controlled handoff, escalates, edits, or requests correction.
 - **Assurance** — evaluation counts, portfolio autonomy distribution, improvement-after-testing evidence, known limitations, and a one-click Reset session control to clear the active workspace back to blank without touching archived evidence.
 - **Policy** — the active decision hierarchy, delegation levels, collections rules, and permanently restricted actions.
 - **Activity** — an exportable audit record of analysis and human decisions; each entry expands into the case, classification, note, and full recommendation behind it.
@@ -14,6 +20,10 @@ Payroll-aware, policy-grounded collections decisioning for Finance Managers and 
 The active workspace intentionally starts blank: six evaluations are not run and all 15 queue invoices are marked **Not analyzed**. Historical capstone results remain in Assurance evidence and never pre-populate active Finance Manager ratings or AR recommendations. The Collections Queue remains locked until the Finance Manager accepts all six controls and explicitly releases the pilot.
 
 The interface is based on the supplied Claude Design HTML, with its finance-SaaS hierarchy, dense case queue, semantic status language, and evidence-first review pattern. The implementation replaces the mockup's simulated actions with server APIs, validated state changes, and the project's existing 15-case dataset and policy artifacts.
+
+## Product vision
+
+Collections is the first Flux workflow, not the definition of the company. The long-term architecture is **Flux Collect** for receivables, **Flux Pay** for payables, **Flux Close** for accounting close, **Flux Plan** for FP&A, and **Flux Cash** for treasury—with Flux above them as the AI operating layer for finance.
 
 ## Run locally
 
@@ -28,7 +38,7 @@ npm start
 
 Open `http://127.0.0.1:4173`. If `ANTHROPIC_API_KEY` is not configured, the app opens its setup gate; it does not silently substitute archived evidence for a live decision.
 
-For the safest local demo setup, double-click **Start AI Collections Analyst.command**. It asks for the Anthropic key in a hidden Terminal prompt and keeps it only in the server process memory. Stop the server and the key is discarded. The checked-in `.env.example` remains available for developer-managed environments; production deployments should use their platform secret manager.
+For the safest local demo setup, double-click **Start Flux.command**. It asks for the Anthropic key in a hidden Terminal prompt and keeps it only in the server process memory. Stop the server and the key is discarded. The checked-in `.env.example` remains available for developer-managed environments; production deployments should use their platform secret manager.
 
 For frontend development with hot reload:
 
