@@ -78,19 +78,39 @@ function EvidenceEntry({ value }) {
    ALL-CAPS multi-step paragraph. Normalize casing and give long/short recommendations
    distinct, deliberate treatments instead of forcing both into one fixed headline size. */
 const KNOWN_ACRONYMS = ["ERP", "CRM", "AR", "CSM", "GBP", "USD", "EUR", "API", "SLA", "KPI", "AI"];
+function normalizeShouting(sentence) {
+  let out = sentence.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase());
+  KNOWN_ACRONYMS.forEach((code) => { out = out.replace(new RegExp(`\\b${code.toLowerCase()}\\b`, "g"), code); });
+  out = out.replace(/\b(cp|ra|dl)-(\d+)\b/gi, (_, p, n) => `${p.toUpperCase()}-${n}`);
+  return out;
+}
+// Live output often shouts only the lead sentence and writes the rest normally, so
+// casing is judged and fixed per sentence rather than by an average over the whole text.
 function toReadableCase(text) {
   const value = String(text || "").trim();
-  const letters = value.replace(/[^a-zA-Z]/g, "");
-  const upperShare = letters.length ? letters.replace(/[^A-Z]/g, "").length / letters.length : 0;
-  if (letters.length < 12 || upperShare < 0.7) return value;
-  let sentenceCase = value.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase());
-  KNOWN_ACRONYMS.forEach((code) => { sentenceCase = sentenceCase.replace(new RegExp(`\\b${code.toLowerCase()}\\b`, "g"), code); });
-  sentenceCase = sentenceCase.replace(/\b(cp|ra|dl)-(\d+)\b/gi, (_, p, n) => `${p.toUpperCase()}-${n}`);
-  return sentenceCase;
+  if (!value) return value;
+  const sentences = value.split(/(?<=[.!?])\s+(?=[A-Za-z0-9])/);
+  return sentences.map((sentence) => {
+    const letters = sentence.replace(/[^a-zA-Z]/g, "");
+    const upperShare = letters.length ? letters.replace(/[^A-Z]/g, "").length / letters.length : 0;
+    return letters.length >= 10 && upperShare >= 0.7 ? normalizeShouting(sentence) : sentence;
+  }).join(" ");
 }
+// Only treat "N. " as a list-item boundary when N continues the sequence 1, 2, 3…
+// — an incidental number-then-period inside a sentence (e.g. "priority 2.") never
+// interrupts the count, so it can't be mistaken for the next step.
 function splitNumberedSteps(text) {
-  const parts = String(text).split(/\s+(?=\d+\.\s)/);
-  return parts.length > 1 && /^\d+\.\s/.test(parts[1]) ? parts : null;
+  const value = String(text);
+  const boundaries = [];
+  let expected = 1;
+  for (const match of value.matchAll(/(\d+)\.\s/g)) {
+    if (Number(match[1]) === expected) { boundaries.push(match.index); expected += 1; }
+  }
+  if (boundaries.length < 2) return null;
+  const parts = [];
+  if (boundaries[0] > 0) parts.push(value.slice(0, boundaries[0]).trim());
+  boundaries.forEach((start, index) => parts.push(value.slice(start, boundaries[index + 1] ?? value.length).trim()));
+  return parts.filter(Boolean);
 }
 function RecommendationText({ text, as: Tag = "p", className = "" }) {
   const readable = toReadableCase(text);
