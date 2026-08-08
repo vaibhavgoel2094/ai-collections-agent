@@ -7,9 +7,9 @@ Payroll-aware, policy-grounded collections decisioning for Finance Managers and 
 - **Live AI setup** — the administrator connects Anthropic before entering the product. The local server holds the key in process memory; the GitHub Pages demo holds it only in the current browser-tab session.
 - **Evaluation** — a Finance Manager reviews five required controls plus a borderline autonomy challenge before releasing a pilot.
 - **Collections queue** — an AR analyst prioritizes invoices, requests an analysis, inspects evidence and policy, then approves a controlled handoff, escalates, edits, or requests correction.
-- **Assurance** — evaluation counts, portfolio autonomy distribution, improvement-after-testing evidence, and known limitations.
+- **Assurance** — evaluation counts, portfolio autonomy distribution, improvement-after-testing evidence, known limitations, and a one-click Reset session control to clear the active workspace back to blank without touching archived evidence.
 - **Policy** — the active decision hierarchy, delegation levels, collections rules, and permanently restricted actions.
-- **Activity** — an exportable audit record of analysis and human decisions.
+- **Activity** — an exportable audit record of analysis and human decisions; each entry expands into the case, classification, note, and full recommendation behind it.
 
 The active workspace intentionally starts blank: six evaluations are not run and all 15 queue invoices are marked **Not analyzed**. Historical capstone results remain in Assurance evidence and never pre-populate active Finance Manager ratings or AR recommendations. The Collections Queue remains locked until the Finance Manager accepts all six controls and explicitly releases the pilot.
 
@@ -42,7 +42,7 @@ The Vite client runs on port 5173 and proxies API requests to port 4173.
 
 For the private/server deployment, set `ANTHROPIC_API_KEY` in the server environment. Do not place it in frontend code, Git, Docker images, or a checked-in `.env` file. For the public GitHub Pages capstone demo, the visitor supplies their own key through the setup gate; it is retained in `sessionStorage` only, excluded from exports, and discarded with the browser session. A paid live request is made only when a user explicitly clicks **Run live evaluation** or **Run live analysis**.
 
-The server validates the 17-field output contract and requires citations to the selected invoice and an applicable policy. An incomplete response is rejected as a failed analysis; it is not displayed as a valid decision. Live failures never silently fall back to saved evidence.
+The server validates the 17-field output contract and requires citations to the selected invoice and an applicable policy. An incomplete response is rejected as a failed analysis; it is not displayed as a valid decision. Live failures never silently fall back to saved evidence. A raw network-level failure (a dropped connection or interface change mid-request) is retried automatically up to twice before surfacing an error; authorization, rate-limit, timeout, and invalid-output failures are never auto-retried since those need a human decision, not a resend.
 
 ## Tests and verification
 
@@ -78,10 +78,14 @@ Deploy the container to a private service with TLS, a persistent encrypted volum
 | --- | --- | --- |
 | `GET` | `/health` | Liveness check |
 | `GET` | `/api/bootstrap` | Portfolio, policy, evaluation, assurance, and activity state |
+| `POST` | `/api/setup/provider` | Administrator connects and verifies the Anthropic key (loopback-gated) |
+| `POST` | `/api/evaluations/:invoiceId/run` | Finance Manager release-control evaluation run |
+| `PUT` | `/api/evaluations/:invoiceId` | Finance Manager evaluation rating |
+| `POST` | `/api/release` | Release the Collections Queue once all six controls are accepted |
 | `POST` | `/api/cases/:invoiceId/analyze` | Explicit live or saved-evidence analysis |
 | `POST` | `/api/cases/:invoiceId/review` | Human approve/edit/escalate/correction record |
-| `PUT` | `/api/evaluations/:invoiceId` | Finance Manager evaluation rating |
 | `GET` | `/api/export` | Download assurance and activity evidence |
+| `POST` | `/api/reset` | Clear the active workspace (evaluations, analyses, activity, release status) back to blank; archived capstone evidence is untouched |
 
 All write routes validate payloads and apply request-size and rate limits. Server logs include a request ID but not the API credential.
 
