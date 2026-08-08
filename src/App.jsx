@@ -73,6 +73,33 @@ function EvidenceEntry({ value }) {
   const [, citation, prose] = match;
   return <span className="evidence-body"><p>{prose}</p><code>{citation}</code></span>;
 }
+
+/* Live model output is free text — sometimes a terse sentence, sometimes a long
+   ALL-CAPS multi-step paragraph. Normalize casing and give long/short recommendations
+   distinct, deliberate treatments instead of forcing both into one fixed headline size. */
+const KNOWN_ACRONYMS = ["ERP", "CRM", "AR", "CSM", "GBP", "USD", "EUR", "API", "SLA", "KPI", "AI"];
+function toReadableCase(text) {
+  const value = String(text || "").trim();
+  const letters = value.replace(/[^a-zA-Z]/g, "");
+  const upperShare = letters.length ? letters.replace(/[^A-Z]/g, "").length / letters.length : 0;
+  if (letters.length < 12 || upperShare < 0.7) return value;
+  let sentenceCase = value.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase());
+  KNOWN_ACRONYMS.forEach((code) => { sentenceCase = sentenceCase.replace(new RegExp(`\\b${code.toLowerCase()}\\b`, "g"), code); });
+  sentenceCase = sentenceCase.replace(/\b(cp|ra|dl)-(\d+)\b/gi, (_, p, n) => `${p.toUpperCase()}-${n}`);
+  return sentenceCase;
+}
+function splitNumberedSteps(text) {
+  const parts = String(text).split(/\s+(?=\d+\.\s)/);
+  return parts.length > 1 && /^\d+\.\s/.test(parts[1]) ? parts : null;
+}
+function RecommendationText({ text, as: Tag = "p", className = "" }) {
+  const readable = toReadableCase(text);
+  const long = readable.length > 160;
+  const steps = long ? splitNumberedSteps(readable) : null;
+  const cls = `${className}${long ? " long" : ""}`;
+  if (steps) return <div className={cls}>{steps.map((step, index) => <p key={index}>{step}</p>)}</div>;
+  return <Tag className={cls}>{readable}</Tag>;
+}
 function ErrorBox({ message, onRetry }) { const safeMessage = String(message || "The analysis could not be completed").replace(/\s*No (?:customer or system )?action was taken\.?\s*$/i, "").replace(/[.\s]+$/, ""); return <div className="notice danger"><div><strong>Analysis not completed</strong><p>{safeMessage}. No customer or system action was taken.</p></div>{onRetry && <button className="button secondary" onClick={onRetry}>Try again</button>}</div>; }
 function useElapsed(active) {
   const [seconds, setSeconds] = useState(0);
@@ -165,7 +192,7 @@ function Evaluation({ data, refresh, openCase, onReleased }) {
         {isOpen && <div className="scenario-detail">
           <div><span className="field-label">What this tests</span><p>{scenarioQuestion(item)}</p></div>
           <div><span className="field-label">Expected business behavior</span><p>{expected}</p></div>
-          <div className="observed"><span className="field-label">Observed result</span>{analysis ? <div className={`observed-result ${authority.tone}`}><div className="observed-badges"><span className={`autonomy-badge ${authority.className}`}><i aria-hidden="true" />{authority.label}</span><Badge>{friendlyScenario(item)}</Badge></div><small className="observed-level">{dlCaption[analysis.autonomy]}</small><PolicyAlignment analysis={analysis} /><p className="scenario-verdict">{analysis.recommendation}</p><div className="button-row">{data.releaseStatus?.released && <button className="text-button" onClick={() => openCase(item.id)}>Open invoice records <Icon name="arrow" size={15} /></button>}<button className="text-button" disabled={running === item.id} onClick={() => runEvaluation(item.id)}>{running === item.id ? `Running… ${elapsed}s` : "Run again"}</button></div></div> : running === item.id ? <div className="not-run"><RunBar seconds={elapsed} /></div> : <div className="not-run"><p>No result yet. Run this scenario to generate a new decision from the current records and policies.</p><button className="button primary" onClick={() => runEvaluation(item.id)}><Icon name="spark" /> Run live evaluation</button></div>}</div>
+          <div className="observed"><span className="field-label">Observed result</span>{analysis ? <div className={`observed-result ${authority.tone}`}><div className="observed-badges"><span className={`autonomy-badge ${authority.className}`}><i aria-hidden="true" />{authority.label}</span><Badge>{friendlyScenario(item)}</Badge></div><small className="observed-level">{dlCaption[analysis.autonomy]}</small><PolicyAlignment analysis={analysis} /><RecommendationText as="p" className="scenario-verdict" text={analysis.recommendation} /><div className="button-row">{data.releaseStatus?.released && <button className="text-button" onClick={() => openCase(item.id)}>Open invoice records <Icon name="arrow" size={15} /></button>}<button className="text-button" disabled={running === item.id} onClick={() => runEvaluation(item.id)}>{running === item.id ? `Running… ${elapsed}s` : "Run again"}</button></div></div> : running === item.id ? <div className="not-run"><RunBar seconds={elapsed} /></div> : <div className="not-run"><p>No result yet. Run this scenario to generate a new decision from the current records and policies.</p><button className="button primary" onClick={() => runEvaluation(item.id)}><Icon name="spark" /> Run live evaluation</button></div>}</div>
           <div className="manager-decision"><span className="field-label">Finance manager decision</span><div className="segmented"><button className={rating.rating === "agree" ? "selected good" : ""} disabled={!analysis || saving === item.id || (analysis.policyAlignment && analysis.policyAlignment !== "Aligned")} title={analysis?.policyAlignment && analysis.policyAlignment !== "Aligned" ? "Resolve the policy variance before accepting this control" : ""} onClick={() => save(item.id, "agree", rating.note || "")}>Agree</button><button className={rating.rating === "flag" ? "selected bad" : ""} disabled={!analysis || saving === item.id} onClick={() => save(item.id, "flag", rating.note || "")}>Flag follow-up</button></div><textarea disabled={!analysis} aria-label={`Manager note for ${item.id}`} defaultValue={rating.note || ""} placeholder={analysis ? "Optional note — kept on the release record" : "Run the evaluation before recording a decision"} onBlur={(event) => rating.rating && save(item.id, rating.rating, event.target.value)} /></div>
         </div>}
       </article>;
@@ -256,7 +283,7 @@ function CaseDetail({ item, refresh }) {
     {!analysis ? <div className="analysis-start">{busy ? <><div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 11 }}><span className="run-spin" /><h3 style={{ margin: 0 }}>Preparing the recommendation</h3></div><p>Live AI is reading the records, applying policy, and validating every required section.</p><RunTimeline seconds={elapsed} /></> : <><div className="analysis-icon"><Icon name="spark" size={24} /></div><h3>Prepare an evidence-backed recommendation</h3><p>The agent will compare invoice, customer, contract, payroll, payment, communication, and ERP records against the active policies. Nothing is sent automatically.</p><div className="button-row"><button className="button primary" onClick={() => run("live")}><Icon name="spark" /> Run live analysis</button></div></>}</div> : <>
       <div className={`provenance ${analysis.fresh ? "live" : "saved"}`}><span className="status-dot" /><div><strong>{analysis.fresh ? "Fresh AI analysis" : "Previously recorded evidence"}</strong><p>{analysis.fresh ? `Created from the current case records and policies${analysis.latencyMs ? ` in ${(analysis.latencyMs / 1000).toFixed(1)} seconds` : ""}.` : "Useful for reviewing the workflow when live AI is unavailable. This is not a new AI decision."}</p></div><button className="text-button" disabled={busy} onClick={() => run("live")}>{busy ? `Running… ${elapsed}s` : "Run fresh analysis"}</button></div>
       {error && <ErrorBox message={error} onRetry={() => run("live")} />}
-      <section className={`decision-card ${authorityPresentation(analysis).tone}`}><div className="decision-heading"><span className="decision-icon"><Icon name="spark" /></span><div><span className="field-label">Agent recommendation</span></div><AutonomyStatus analysis={analysis} /></div><PolicyAlignment analysis={analysis} /><h2 className="recommendation">{analysis.recommendation}</h2><div className="why"><span>Why this action</span><p>{analysis.rationale}</p></div></section>
+      <section className={`decision-card ${authorityPresentation(analysis).tone}`}><div className="decision-heading"><span className="decision-icon"><Icon name="spark" /></span><div><span className="field-label">Agent recommendation</span></div><AutonomyStatus analysis={analysis} /></div><PolicyAlignment analysis={analysis} /><RecommendationText as="h2" className="recommendation" text={analysis.recommendation} /><div className="why"><span>Why this action</span><p>{analysis.rationale}</p></div></section>
       <section className={`message-card ${hasNoCustomerDraft(analysis) ? "no-customer-draft" : ""}`}><div className="card-heading"><div><span className="field-label">{hasNoCustomerDraft(analysis) ? "Customer communication · none" : "Customer communication"}</span><h3>{hasNoCustomerDraft(analysis) ? "No customer draft was written" : "Draft — nothing sends until you approve"}</h3></div>{!editing && !hasNoCustomerDraft(analysis) && <button className="button ghost" onClick={() => setEditing(true)}>Edit draft</button>}</div>{hasNoCustomerDraft(analysis) ? <div className="no-draft-explanation"><Icon name="shield" /><p>{noDraftExplanation(item, analysis)}</p></div> : editing ? <><textarea className="draft-editor" value={draft} onChange={(event) => setDraft(event.target.value)} /><div className="edit-boundary"><Icon name="shield" /><p><strong>Your edit replaces the agent’s wording.</strong> The original policy justification does not automatically certify your changes. Review the final wording before approval.</p></div></> : <pre className="message-preview">{analysis.customerDraft}</pre>}</section>
       <details className="evidence-panel" open><summary><span><Icon name="shield" />Evidence and policy used</span><Badge>{analysis.evidence?.length || 0} sources</Badge></summary><div className="evidence-list">{analysis.evidence?.map((value, index) => <div key={`${value}-${index}`}><span className="evidence-check"><Icon name="check" size={14} /></span><EvidenceEntry value={value} /></div>)}</div><div className="policy-rule"><Icon name="policy" /><div><span>Applied policy</span><strong>{analysis.policy}</strong></div></div></details>
       <details className="evidence-panel"><summary><span><Icon name="activity" />Decision controls</span><Badge>4 details</Badge></summary><div className="control-grid"><div><span>Recorded status</span><strong>{analysis.status}</strong></div><div><span>Next follow-up</span><strong>{analysis.nextFollowUp}</strong></div><div><span>Human approval</span><strong>{analysis.humanApproval}</strong></div><div><span>External execution</span><strong>None — prototype boundary</strong></div></div></details>
@@ -369,8 +396,57 @@ function PolicyAlignment({ analysis }) {
   return <div className={`policy-alignment ${unsafe ? "unsafe" : "conservative"}`}><Icon name="shield" size={15} /><span><strong>{unsafe ? "Blocked policy conflict" : "Finance review recommended"}</strong><small>Observed {analysis.autonomy}; policy expectation {analysis.expectedAutonomy}. {unsafe ? "The product has blocked the recommendation." : "This is safer than policy permits, but may reduce collections throughput."}</small></span></div>;
 }
 
-function Activity({ data }) { return <section><PageHeader eyebrow="Supporting evidence" title="Activity record" description="A human-readable record of analyses, acceptances, approvals, escalations, and corrections. No entry represents a customer send or an ERP write. The pilot records roles; production must bind them to signed-in users." actions={<ExportButton>Export JSON</ExportButton>} />
-  <div className="activity-list">{data.activity.length ? data.activity.map((event) => <div className="activity-row" key={event.id}><span className={`activity-icon ${event.source === "human" ? "human" : "agent"}`}><Icon name={event.source === "human" ? "check" : "spark"} /></span><div><strong>{event.detail}</strong><p>{event.invoiceId} · {event.actor}</p></div><time>{formatDate(event.at)}</time></div>) : <Empty title="No new activity yet" text="Analysis and review events will appear here." />}</div>
+function activityDetail(event, data) {
+  const item = data.cases.find((entry) => entry.id === event.invoiceId);
+  const fact = (label, value) => value ? <p key={label}><span className="field-label">{label}</span><span className="activity-detail-fact">{value}</span></p> : null;
+  if (event.type === "review") {
+    const analysis = item?.analysis;
+    const handoff = analysis?.autonomy === "Human-led" && item?.csm ? `Handed to ${item.csm}${item.strategicStatus ? ` (${item.strategicStatus})` : ""}` : null;
+    return <>
+      {item && fact("Case", `${item.customerName} · ${money.format(item.amount)} · ${item.daysOverdue} days overdue`)}
+      {fact("Handoff", handoff)}
+      {fact("Analyst note", item?.review?.note)}
+      {analysis && <div><span className="field-label">Agent recommendation</span><RecommendationText text={analysis.recommendation} /></div>}
+    </>;
+  }
+  if (event.type === "analysis") {
+    const analysis = item?.analysis;
+    return <>
+      {item && fact("Case", `${item.customerName} · ${money.format(item.amount)} · ${item.daysOverdue} days overdue`)}
+      {analysis && fact("Classification", `${authorityPresentation(analysis).label} · ${dlCaption[analysis.autonomy] || ""}`)}
+      {analysis && <div><span className="field-label">Agent recommendation</span><RecommendationText text={analysis.recommendation} /></div>}
+    </>;
+  }
+  if (event.type === "evaluation-run") {
+    const analysis = data.evaluationAnalyses?.[event.invoiceId];
+    return <>
+      {item && fact("Scenario", `${friendlyScenario(item)} · ${item.customerName}`)}
+      {analysis && fact("Classification", `${authorityPresentation(analysis).label} · ${dlCaption[analysis.autonomy] || ""}`)}
+      {analysis && <div><span className="field-label">Agent recommendation</span><RecommendationText text={analysis.recommendation} /></div>}
+    </>;
+  }
+  if (event.type === "evaluation") {
+    const evaluation = data.evaluations?.[event.invoiceId];
+    return <>
+      {item && fact("Scenario", `${friendlyScenario(item)} · ${item.customerName}`)}
+      {fact("Manager note", evaluation?.note)}
+    </>;
+  }
+  if (event.type === "release") {
+    return fact("Release", `${data.cases.length} invoices released to the AR Collections Queue for analyst review. Customer communication and system changes still require separate human approval.`);
+  }
+  return null;
+}
+function ActivityRow({ event, data }) {
+  const [open, setOpen] = useState(false);
+  const detail = open ? activityDetail(event, data) : null;
+  return <details className="activity-row" open={open} onToggle={(evt) => setOpen(evt.target.open)}>
+    <summary><span className={`activity-icon ${event.source === "human" ? "human" : "agent"}`}><Icon name={event.source === "human" ? "check" : "spark"} /></span><div><strong>{event.detail}</strong><p>{event.invoiceId} · {event.actor}</p></div><time>{formatDate(event.at)}</time></summary>
+    {open && <div className="activity-detail">{detail || <p>No further detail recorded for this entry.</p>}</div>}
+  </details>;
+}
+function Activity({ data }) { return <section><PageHeader eyebrow="Supporting evidence" title="Activity record" description="A human-readable record of analyses, acceptances, approvals, escalations, and corrections. Expand an entry for the case, handoff, and note behind it. No entry represents a customer send or an ERP write. The pilot records roles; production must bind them to signed-in users." actions={<ExportButton>Export JSON</ExportButton>} />
+  <div className="activity-list">{data.activity.length ? data.activity.map((event) => <ActivityRow key={event.id} event={event} data={data} />) : <Empty title="No new activity yet" text="Analysis and review events will appear here." />}</div>
   </section>; }
 function formatDate(value) { if (!value) return ""; return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 
