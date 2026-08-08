@@ -108,12 +108,11 @@ async function verifyKey(apiKey) {
   } finally { clearTimeout(timeout); }
 }
 
-async function callAnthropic(item) {
-  const apiKey = sessionStorage.getItem(API_KEY);
-  if (!apiKey) throw productError("AI_NOT_CONFIGURED", "Live AI is not configured. Reconnect Anthropic before running an analysis.");
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function attemptAnthropicCall(item, apiKey, startedAt) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
-  const startedAt = Date.now();
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: controller.signal,
@@ -131,9 +130,29 @@ async function callAnthropic(item) {
     return { ...fromLiveOutput(item, rawText), latencyMs: Date.now() - startedAt };
   } catch (error) {
     if (error?.name === "AbortError") throw productError("AI_TIMEOUT", "The AI service did not finish within 60 seconds. Try again.", true);
-    if (error?.code) throw error;
-    throw productError("AI_NETWORK_ERROR", "The AI service could not be reached. Check the connection and try again.", true);
+    throw error;
   } finally { clearTimeout(timeout); }
+}
+
+/* A dropped Wi-Fi frame or interface change mid-request (net::ERR_NETWORK_CHANGED and
+   similar) surfaces as a raw, uncoded fetch failure — retry that class transparently
+   before asking the user to intervene. Typed errors (auth, rate limit, invalid output)
+   are never retried automatically; they need a human decision, not a resend. */
+async function callAnthropic(item) {
+  const apiKey = sessionStorage.getItem(API_KEY);
+  if (!apiKey) throw productError("AI_NOT_CONFIGURED", "Live AI is not configured. Reconnect Anthropic before running an analysis.");
+  const startedAt = Date.now();
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await attemptAnthropicCall(item, apiKey, startedAt);
+    } catch (error) {
+      if (error?.code) throw error;
+      if (attempt < maxAttempts) { await sleep(attempt * 700); continue; }
+      const detail = error?.message ? ` (${error.message})` : "";
+      throw productError("AI_NETWORK_ERROR", `The AI service could not be reached${detail} after ${maxAttempts} attempts. Check the connection and try again.`, true);
+    }
+  }
 }
 
 function bootstrap() {

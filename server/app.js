@@ -53,10 +53,7 @@ async function verifyAnthropicKey(apiKey) {
   } finally { clearTimeout(timeout); }
 }
 
-export async function callAnthropic(item, policies, apiKey, { fetchImpl = fetch, timeoutMs = Number(process.env.AI_TIMEOUT_MS || 60_000), maxTokens = Number(process.env.AI_MAX_TOKENS || 3000) } = {}) {
-  if (!apiKey) {
-    throw productError("AI_NOT_CONFIGURED", "Live AI is not configured. Ask the administrator to reconnect it before running an analysis.", 503);
-  }
+async function attemptAnthropicCall(item, policies, apiKey, { fetchImpl, timeoutMs, maxTokens }) {
   const startedAt = Date.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -78,9 +75,29 @@ export async function callAnthropic(item, policies, apiKey, { fetchImpl = fetch,
     return { ...fromLiveOutput(item, rawText), latencyMs: Date.now() - startedAt };
   } catch (error) {
     if (error?.name === "AbortError") throw productError("AI_TIMEOUT", `The AI service did not finish within ${Math.round(timeoutMs / 1000)} seconds. No action was taken; try this invoice again.`, 504, error);
-    if (typeof error?.code === "string") throw error;
-    throw productError("AI_NETWORK_ERROR", "The AI service could not be reached. Check the internet connection and try this invoice again. No action was taken.", 502, error);
+    throw error;
   } finally { clearTimeout(timeout); }
+}
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/* A dropped connection or interface change mid-request surfaces as a raw, uncoded
+   fetch failure — retry that class transparently before asking a human to intervene.
+   Typed errors (auth, rate limit, invalid output, timeout) are never retried
+   automatically; they need a decision, not a resend. */
+export async function callAnthropic(item, policies, apiKey, { fetchImpl = fetch, timeoutMs = Number(process.env.AI_TIMEOUT_MS || 60_000), maxTokens = Number(process.env.AI_MAX_TOKENS || 3000), maxAttempts = 3 } = {}) {
+  if (!apiKey) {
+    throw productError("AI_NOT_CONFIGURED", "Live AI is not configured. Ask the administrator to reconnect it before running an analysis.", 503);
+  }
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await attemptAnthropicCall(item, policies, apiKey, { fetchImpl, timeoutMs, maxTokens });
+    } catch (error) {
+      if (typeof error?.code === "string") throw error;
+      if (attempt < maxAttempts) { await sleep(attempt * 400); continue; }
+      throw productError("AI_NETWORK_ERROR", `The AI service could not be reached (${error?.message || "network error"}) after ${maxAttempts} attempts. Check the internet connection and try this invoice again. No action was taken.`, 502, error);
+    }
+  }
 }
 
 export async function createApp({ store = new JsonStore(), logger = pino({ level: process.env.LOG_LEVEL || "info" }), providerKeyVerifier = verifyAnthropicKey } = {}) {
