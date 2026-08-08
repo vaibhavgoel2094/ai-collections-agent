@@ -21,6 +21,7 @@ function Icon({ name, size = 18 }) {
     activity: <><path d="M3 12h4l2-6 4 12 2-6h6" /></>,
     download: <><path d="M12 3v12m-4-4 4 4 4-4M5 21h14" /></>,
     close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    refresh: <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
@@ -40,6 +41,16 @@ function ExportButton({ children }) {
     } finally { setBusy(false); }
   };
   return <button className="button secondary" disabled={busy} onClick={download}><Icon name="download" />{busy ? "Preparing…" : children}</button>;
+}
+function ResetSessionButton({ onReset }) {
+  const [busy, setBusy] = useState(false);
+  const handleReset = async () => {
+    if (!window.confirm("Reset this workspace? All evaluations, analyses, decisions, and activity in the current session will be cleared. This cannot be undone.")) return;
+    setBusy(true);
+    try { await api.resetSession(); await onReset(); }
+    finally { setBusy(false); }
+  };
+  return <button className="button secondary" disabled={busy} onClick={handleReset}><Icon name="refresh" />{busy ? "Resetting…" : "Reset session"}</button>;
 }
 function Empty({ title, text }) { return <div className="empty"><div className="empty-icon"><Icon name="invoice" size={22} /></div><h3>{title}</h3><p>{text}</p></div>; }
 const defaultRunStages = [
@@ -255,7 +266,7 @@ function CaseDetail({ item, refresh }) {
   </article>;
 }
 
-function Assurance({ data }) {
+function Assurance({ data, refresh }) {
   const report = data.evidence.report;
   const cases = data.cases;
   const reviewed = cases.filter((item) => item.review).length;
@@ -266,7 +277,7 @@ function Assurance({ data }) {
   const portfolioComplete = portfolioCases.filter((item) => item.analysis).length;
   const activeAutonomous = portfolioCases.filter((item) => item.analysis?.autonomy === "Autonomous").length;
   const activeShare = portfolioComplete ? Math.round((activeAutonomous / portfolioComplete) * 100) : 0;
-  return <section><PageHeader eyebrow="Supporting evidence" title="Assurance" description="Where the agent is trusted to act, where it stops, and whether it still behaves the way you signed off." actions={<ExportButton>Download assurance record</ExportButton>} />
+  return <section><PageHeader eyebrow="Supporting evidence" title="Assurance" description="Where the agent is trusted to act, where it stops, and whether it still behaves the way you signed off." actions={<><ResetSessionButton onReset={refresh} /><ExportButton>Download assurance record</ExportButton></>} />
     <div className="section-heading"><div><h2>Current workspace progress</h2><p>Calculated only from evaluations and invoice analyses completed in this active workspace.</p></div><Badge tone={requiredComplete === 5 && borderlineComplete ? "success" : "warning"}>{requiredComplete === 5 && borderlineComplete ? "Controls complete" : "Pilot not released"}</Badge></div>
     <div className="metric-grid four"><Metric label="Required evaluations" value={`${requiredComplete} / 5`} meta={requiredComplete ? `${requiredComplete} manager ratings recorded` : "No current evaluations completed"} tone={requiredComplete === 5 ? "success" : "warning"} /><Metric label="Borderline challenge" value={borderlineComplete ? "Reviewed" : "Pending"} meta="Current over-autonomy test" tone={borderlineComplete ? "success" : "warning"} /><Metric label="Portfolio analysed" value={`${portfolioComplete} / 10`} meta={portfolioComplete ? `${activeShare}% currently classified autonomous` : "No current portfolio analyses"} tone={portfolioComplete === 10 ? "success" : "warning"} /><Metric label="AR handoffs reviewed" value={`${reviewed} / ${cases.length}`} meta="Current active workspace" /></div>
     <ReadinessChecklist requiredComplete={requiredComplete} borderlineComplete={borderlineComplete} managerComplete={requiredComplete === 5 && borderlineComplete} />
@@ -388,7 +399,7 @@ export function App() {
     if (!data) return null;
     if (tab === "evaluation") return <Evaluation data={data} refresh={refresh} openCase={openCase} onReleased={() => setTab("queue")} />;
     if (tab === "queue") return <Queue data={data} selectedId={selectedId} setSelectedId={setSelectedId} refresh={refresh} />;
-    if (tab === "assurance") return <Assurance data={data} />;
+    if (tab === "assurance") return <Assurance data={data} refresh={refresh} />;
     if (tab === "policy") return <Policy data={data} />;
     return <Activity data={data} />;
   }, [data, tab, selectedId]);

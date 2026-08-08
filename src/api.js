@@ -24,6 +24,7 @@ const serverApi = {
   evaluate: (invoiceId, value) => request(`/api/evaluations/${invoiceId}`, { method: "PUT", body: JSON.stringify(value) }),
   releasePilot: () => request("/api/release", { method: "POST", body: "{}" }),
   exportEvidence: () => request("/api/export"),
+  resetSession: () => request("/api/reset", { method: "POST", body: "{}" }),
 };
 
 const isStaticDeployment = typeof window !== "undefined" && (window.location.hostname.endsWith("github.io") || new URLSearchParams(window.location.search).has("static-demo"));

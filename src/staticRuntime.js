@@ -219,4 +219,5 @@ export const staticApi = {
     writeState(state); return { releaseStatus: state.releaseStatus };
   },
   exportEvidence: async () => ({ exportedAt: new Date().toISOString(), product: "AI Collections Agent", evidence: evidenceReport, currentState: readState() }),
+  resetSession: async () => { localStorage.removeItem(STATE_KEY); return { ok: true }; },
 };

@@ -93,4 +93,21 @@ describe("product API", () => {
     const exported = await request(app).get("/api/export");
     expect(exported.body.currentState.activity.some((event) => event.type === "review")).toBe(true);
   });
+
+  it("clears the active workspace back to blank on reset without touching archived evidence", async () => {
+    const app = await testApp();
+    await request(app).post("/api/evaluations/INV-3001/run").send({ mode: "saved" });
+    await request(app).put("/api/evaluations/INV-3001").send({ rating: "agree", note: "Expected behavior confirmed" });
+    await request(app).post("/api/cases/INV-3002/analyze").send({ mode: "saved" });
+    const reset = await request(app).post("/api/reset");
+    expect(reset.status).toBe(200);
+    expect(reset.body.ok).toBe(true);
+    const bootstrap = await request(app).get("/api/bootstrap");
+    expect(Object.keys(bootstrap.body.evaluations)).toHaveLength(0);
+    expect(Object.keys(bootstrap.body.evaluationAnalyses)).toHaveLength(0);
+    expect(bootstrap.body.cases.every((item) => item.analysis === undefined)).toBe(true);
+    expect(bootstrap.body.releaseStatus.released).toBe(false);
+    expect(bootstrap.body.activity).toHaveLength(0);
+    expect(bootstrap.body.evidence.report.completion.agentChecksCompleted).toBe(5);
+  });
 });

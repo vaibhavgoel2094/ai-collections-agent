@@ -300,6 +300,20 @@ export async function createApp({ store = new JsonStore(), logger = pino({ level
     response.json({ exportedAt: new Date().toISOString(), product: "AI Collections Agent", evidence: seedReport, currentState: state });
   });
 
+  app.post("/api/reset", async (request, response) => {
+    await store.update((state) => {
+      state.analyses = {};
+      state.reviews = {};
+      state.evaluations = {};
+      state.evaluationAnalyses = {};
+      state.activity = [];
+      state.archivedWorkspace = null;
+      state.releaseStatus = { released: false };
+    });
+    request.log.info("workspace session reset");
+    return response.json({ ok: true });
+  });
+
   const dist = `${root}/dist`;
   app.use(express.static(dist, { maxAge: process.env.NODE_ENV === "production" ? "1h" : 0, index: false }));
   app.get("*path", async (_request, response, next) => {
