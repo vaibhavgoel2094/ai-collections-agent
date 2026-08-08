@@ -8,6 +8,10 @@ Finance is a system of flows. Flux starts with the most immediate one: cash flow
 
 The current product is **Flux Collect**, a payroll-aware, policy-grounded collections analyst for Finance Managers and AR analysts. It answers four questions for each overdue receivable: What happened? What is blocking payment? What should happen next? Can Flux safely proceed? Customer communication and production-system changes remain behind a human decision throughout this pilot.
 
+## Demo video
+
+**[demo/Flux-demo-4min.mp4](demo/Flux-demo-4min.mp4)** — a 4-minute walkthrough covering the problem, the Finance evaluation gate, a live routine-case evaluation, the AtlasNova restricted-request refusal, the activity audit trail, and the pilot ask. See it live at <https://vaibhavgoel2094.github.io/ai-collections-agent/>.
+
 ## Product journeys
 
 - **Live AI setup** — the administrator connects Flux to Anthropic before entering the product. The local server holds the key in process memory; the GitHub Pages demo holds it only in the current browser-tab session.
